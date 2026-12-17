@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Imobiliária Macaé — Curadoria Imobiliária</title>
+    <meta
+      name="description"
+      content="Imobiliária Macaé: curadoria de imóveis para compra e locação em Cavaleiros, Praia do Pecado, Glória, Imbetiba, Riviera Fluminense e Centro."
+    />
+
+    <!-- Dados estruturados RealEstateAgent -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "RealEstateAgent",
+        "name": "Imobiliária Macaé",
+        "description": "Curadoria de imóveis de alto padrão e residenciais em Macaé - RJ.",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Macaé",
+          "addressRegion": "RJ",
+          "addressCountry": "BR"
+        },
+        "telephone": "+55-22-99999-0000"
+      }
+    </script>
+
+    <!-- Fontes Google -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              navy: {
+                950: '#f8f6f2',
+                900: '#ffffff',
+                800: '#f1ede6',
+                700: '#e2dcd0',
+              },
+              gold: {
+                300: '#d4af6a',
+                400: '#b88d3f',
+                500: '#c9a35b',
+                600: '#9a732b',
+              },
+            },
+            fontFamily: {
+              sans: ['Manrope', 'system-ui', 'sans-serif'],
+              serif: ['Cormorant Garamond', 'Georgia', 'serif'],
+            },
+          },
+        },
+      };
+    </script>
+
+    <!-- Leaflet CSS para mapa real de Macaé -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      crossorigin=""
+    />
+
+    <style>
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        font-family: 'Manrope', system-ui, sans-serif;
+        background-color: #f8f6f2;
+        color: #0b2236;
+        overflow-x: hidden;
+      }
+
+      .font-display {
+        font-family: 'Cormorant Garamond', Georgia, serif;
+      }
+
+      /* Superfícies em tema claro */
+      .glass-panel {
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(11, 34, 54, 0.1);
+        box-shadow: 0 12px 32px -12px rgba(11, 34, 54, 0.08);
+      }
+
+      .property-card {
+        background: #ffffff;
+        border: 1px solid rgba(11, 34, 54, 0.09);
+        box-shadow: 0 10px 28px -12px rgba(11, 34, 54, 0.08);
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+          border-color 0.35s ease,
+          box-shadow 0.35s ease;
+      }
+
+      .property-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(184, 141, 63, 0.5);
+        box-shadow: 0 18px 36px -14px rgba(11, 34, 54, 0.14);
+      }
+
+      /* Efeito de "entrar no ambiente" nos cards */
+      .card-photo-stage {
+        overflow: hidden;
+        position: relative;
+      }
+
+      .card-photo-stage img {
+        transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+        transform-origin: center center;
+      }
+
+      .property-card:hover .card-photo-stage img {
+        transform: scale(1.13) translate3d(0, -1.5%, 0);
+      }
+
+      /* Palco interativo de entrada + panorâmica 360° no modal */
+      .tour-360-stage {
+        position: relative;
+        overflow: hidden;
+        cursor: grab;
+        user-select: none;
+        touch-action: none;
+        background: #0b2236;
+      }
+
+      .tour-360-stage:active {
+        cursor: grabbing;
+      }
+
+      .tour-360-layer {
+        width: 100%;
+        height: 100%;
+        will-change: transform;
+        transform-origin: center center;
+      }
+
+      .tour-360-layer img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        pointer-events: none;
+        -webkit-user-drag: none;
+      }
+
+      /* Campos de formulário */
+      .form-field {
+        background-color: #ffffff;
+        border: 1px solid rgba(11, 34, 54, 0.18);
+        color: #0b2236;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      .form-field::placeholder {
+        color: #64748b;
+      }
+
+      .form-field:focus {
+        outline: none;
+        border-color: #b88d3f;
+        box-shadow: 0 0 0 3px rgba(184, 141, 63, 0.18);
+      }
+
+      /* Pino dourado personalizado no mapa */
+      .gold-marker-icon {
+        background: transparent;
+        border: none;
+      }
+
+      .gold-pin {
+        width: 28px;
+        height: 28px;
+        border-radius: 9999px;
+        background: #0b2236;
+        border: 2.5px solid #c9a35b;
+        color: #f8f6f2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 700;
+        box-shadow: 0 6px 16px rgba(11, 34, 54, 0.35);
+        transition: transform 0.2s ease, background-color 0.2s ease;
+      }
+
+      .gold-pin:hover,
+      .gold-pin.active {
+        transform: scale(1.18);
+        background: #9a732b;
+        color: #ffffff;
+      }
+
+      /* Scrollbar discreta */
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1ede6;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(11, 34, 54, 0.22);
+        border-radius: 9999px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: rgba(184, 141, 63, 0.65);
+      }
+    </style>
+  </head>
+
+  <body class="antialiased bg-navy-950 text-[#0b2236] selection:bg-gold-500/30 selection:text-[#0b2236]">
+    <!-- Cabeçalho fixo -->
+    <header class="sticky top-0 z-40 border-b border-navy-700/80 bg-white/95 backdrop-blur-md">
+      <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+        <!-- Marca -->
+        <a href="#topo" class="group flex items-center gap-3 focus:outline-none">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-gold-400/50 bg-[#0b2236] text-gold-300 shadow-sm transition group-hover:border-gold-400">
+            <span class="font-display text-xl font-bold tracking-wider">M</span>
+          </div>
+          <div>
+            <p class="font-display text-xl font-semibold leading-none tracking-wide text-[#0b2236]">
+              Imobiliária Macaé
+            </p>
+            <p class="mt-0.5 text-[11px] font-medium uppercase tracking-[0.2em] text-gold-600">
+              Curadoria Imobiliária
+            </p>
+          </div>
+        </a>
+
+        <!-- Navegação desktop -->
+        <nav aria-label="Navegação principal" class="hidden items-center gap-7 md:flex">
+          <a href="#imoveis" class="text-sm font-medium text-slate-700 transition hover:text-gold-600">
+            Imóveis
+          </a>
+          <a href="#mapa-bairros" class="text-sm font-medium text-slate-700 transition hover:text-gold-600">
+            Mapa &amp; Bairros
+          </a>
+          <a href="#avaliacao" class="text-sm font-medium text-slate-700 transition hover:text-gold-600">
+            Avaliação Gratuita
+          </a>
+          <a href="#sobre" class="text-sm font-medium text-slate-700 transition hover:text-gold-600">
+            Sobre Nós
+          </a>
+        </nav>
+
+        <!-- Ações desktop -->
+        <div class="hidden items-center gap-3 md:flex">
+          <button
+            id="btn-open-favorites"
+            type="button"
+            onclick="openFavoritesModal()"
+            class="inline-flex items-center gap-2 rounded-xl border border-navy-700 bg-navy-800 px-3.5 py-2 text-xs font-semibold text-[#0b2236] transition hover:border-gold-400"
+          >
+            <span>♥</span>
+            <span>Salvos</span>
+            <span id="favorites-count" class="rounded-full bg-gold-500 px-2 py-0.5 text-[11px] font-bold text-[#0b2236]">
+              0
+            </span>
+          </button>
+          <a
+            href="#avaliacao"
+            class="rounded-xl bg-[#0b2236] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-gold-600"
+          >
+            Anunciar Imóvel
+          </a>
+        </div>
+
+        <!-- Botão menu mobile -->
+        <div class="flex items-center gap-2 md:hidden">
+          <button
+            type="button"
+            onclick="openFavoritesModal()"
+            aria-label="Ver imóveis salvos"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-navy-700 bg-navy-800 px-3 py-2 text-xs font-semibold text-[#0b2236]"
+          >
+            <span>♥</span>
+            <span id="favorites-count-mobile">0</span>
+          </button>
+          <button
+            id="mobile-menu-btn"
+            type="button"
+            onclick="toggleMobileMenu()"
+            aria-expanded="false"
+            aria-controls="mobile-menu"
+            aria-label="Abrir menu"
+            class="rounded-xl border border-navy-700 bg-white p-2.5 text-[#0b2236] transition hover:border-gold-400"
+          >
+            <svg id="menu-icon-open" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <svg id="menu-icon-close" class="hidden h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Menu mobile -->
+      <div id="mobile-menu" class="hidden border-t border-navy-700 bg-white px-4 py-4 md:hidden">
+        <div class="flex flex-col space-y-3">
+          <a href="#imoveis" onclick="closeMobileMenu()" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-800 hover:bg-navy-800">
+            Imóveis
+          </a>
+          <a href="#mapa-bairros" onclick="closeMobileMenu()" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-800 hover:bg-navy-800">
+            Mapa &amp; Bairros
+          </a>
+          <a href="#avaliacao" onclick="closeMobileMenu()" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-800 hover:bg-navy-800">
+            Avaliação Gratuita
+          </a>
+          <a href="#sobre" onclick="closeMobileMenu()" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-800 hover:bg-navy-800">
+            Sobre Nós
+          </a>
+          <a
+            href="#avaliacao"
+            onclick="closeMobileMenu()"
+            class="mt-1 rounded-xl bg-[#0b2236] px-4 py-2.5 text-center text-sm font-semibold text-white"
+          >
+            Anunciar Imóvel
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero principal -->
+    <section id="topo" class="relative overflow-hidden border-b border-navy-700 bg-gradient-to-b from-[#f3efe8] via-[#f8f6f2] to-[#f8f6f2] pt-10 pb-14 lg:pt-14 lg:pb-20">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          <!-- Coluna de texto -->
+          <div class="lg:col-span-6">
+            <div class="inline-flex items-center gap-2 rounded-full border border-gold-400/40 bg-white px-3.5 py-1.5 text-xs font-semibold tracking-wide text-gold-600 shadow-sm">
+              <span class="h-2 w-2 rounded-full bg-gold-500"></span>
+              Macaé • Costa do Sol • RJ
+            </div>
+
+            <h1 class="mt-5 font-display text-4xl font-semibold leading-[1.08] tracking-tight text-[#0b2236] sm:text-5xl lg:text-[3.5rem]">
+              Seu próximo endereço em <span class="italic text-gold-600">Macaé</span> começa aqui.
+            </h1>
+
+            <p class="mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
+              Casas de condomínio, coberturas frente ao mar e apartamentos estratégicos nos melhores bairros da cidade, com atendimento consultivo e transparência do início ao fim.
+            </p>
+
+            <div class="mt-7 flex flex-wrap items-center gap-3.5">
+              <a
+                href="#imoveis"
+                class="rounded-xl bg-[#0b2236] px-6 py-3.5 text-sm font-semibold text-white shadow-md transition hover:bg-gold-600"
+              >
+                Explorar Imóveis
+              </a>
+              <a
+                href="#mapa-bairros"
+                class="rounded-xl border border-navy-700 bg-white px-6 py-3.5 text-sm font-semibold text-[#0b2236] transition hover:border-gold-400"
+              >
+                Ver Mapa de Bairros
+              </a>
+            </div>
+
+            <!-- Indicadores -->
+            <div class="mt-9 grid grid-cols-3 gap-4 border-t border-navy-700 pt-6">
+              <div>
+                <p class="font-display text-2xl font-bold text-[#0b2236] sm:text-3xl">+180</p>
+                <p class="text-xs text-slate-600">Imóveis selecionados</p>
+              </div>
+              <div>
+                <p class="font-display text-2xl font-bold text-[#0b2236] sm:text-3xl">6 Bairros</p>
+                <p class="text-xs text-slate-600">Regiões estratégicas</p>
+              </div>
+              <div>
+                <p class="font-display text-2xl font-bold text-[#0b2236] sm:text-3xl">360°</p>
+                <p class="text-xs text-slate-600">Tour interativo nas fotos</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Coluna de destaque visual -->
+          <div class="lg:col-span-6">
+            <div class="relative overflow-hidden rounded-3xl border border-navy-700 bg-white p-2.5 shadow-xl">
+              <div class="group relative h-[320px] overflow-hidden rounded-2xl sm:h-[420px]">
+                <img
+                  id="hi"
+                  src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=80"
+                  onerror="this.onerror=null;this.src='https://placehold.co/1200x800/e9e2d5/0b2236?text=Casa+Moderna+em+Macae';"
+                  alt="Casa moderna à venda em Macaé"
+                  class="h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-105"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-[#0b2236]/80 via-[#0b2236]/15 to-transparent"></div>
+
+                <div class="absolute top-4 left-4 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-[#0b2236] shadow">
+                  Destaque • Riviera Fluminense
+                </div>
+
+                <div class="absolute right-4 bottom-4 left-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                  <div class="text-white">
+                    <p class="text-xs uppercase tracking-wider text-gold-300">Casa em Condomínio</p>
+                    <h2 class="font-display text-2xl font-semibold text-white sm:text-3xl">
+                      Residência Solaris
+                    </h2>
+                    <p class="text-sm font-semibold text-gold-300">R$ 1.850.000</p>
+                  </div>
+                  <button
+                    type="button"
+                    onclick="openPropertyModal(1)"
+                    class="w-fit rounded-xl bg-gold-500 px-4 py-2.5 text-xs font-bold text-[#0b2236] shadow transition hover:bg-gold-400"
+                  >
+                    Entrar &amp; Girar 360° →
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de filtros -->
+        <div class="glass-panel mt-10 rounded-2xl p-4 sm:p-5">
+          <form id="filter-form" onsubmit="event.preventDefault(); applyFilters();" class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+            <div>
+              <label for="filter-purpose" class="mb-1 block text-xs font-semibold text-slate-700">
+                Finalidade
+              </label>
+              <select id="filter-purpose" onchange="syncPurposeTabsAndFilter()" class="form-field w-full rounded-xl px-3.5 py-2.5 text-sm">
+                <option value="todos">Comprar ou Alugar</option>
+                <option value="venda">Comprar</option>
+                <option value="aluguel">Alugar</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="filter-type" class="mb-1 block text-xs font-semibold text-slate-700">
+                Tipo de Imóvel
+              </label>
+              <select id="filter-type" onchange="applyFilters()" class="form-field w-full rounded-xl px-3.5 py-2.5 text-sm">
+                <option value="todos">Todos os tipos</option>
+                <option value="Casa">Casa</option>
+                <option value="Apartamento">Apartamento</option>
+                <option value="Cobertura">Cobertura</option>
+                <option value="Comercial">Comercial</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="filter-neighborhood" class="mb-1 block text-xs font-semibold text-slate-700">
+                Bairro
+              </label>
+              <select id="filter-neighborhood" onchange="onNeighborhoodSelectChange()" class="form-field w-full rounded-xl px-3.5 py-2.5 text-sm">
+                <option value="todos">Todos os bairros</option>
+                <option value="Cavaleiros">Cavaleiros</option>
+                <option value="Praia do Pecado">Praia do Pecado</option>
+                <option value="Glória">Glória</option>
+                <option value="Imbetiba">Imbetiba</option>
+                <option value="Riviera Fluminense">Riviera Fluminense</option>
+                <option value="Centro">Centro</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="filter-price" class="mb-1 block text-xs font-semibold text-slate-700">
+                Faixa de Valor
+              </label>
+              <select id="filter-price" onchange="applyFilters()" class="form-field w-full rounded-xl px-3.5 py-2.5 text-sm">
+                <option value="todos">Qualquer valor</option>
+                <option value="ate-500k">Até R$ 500 mil (ou R$ 4.500/mês)</option>
+                <option value="500k-1200k">R$ 500 mil a R$ 1,2 milhão</option>
+                <option value="acima-1200k">Acima de R$ 1,2 milhão</option>
+              </select>
+            </div>
+
+            <div class="flex items-end gap-2">
+              <button
+                type="submit"
+                class="w-full rounded-xl bg-[#0b2236] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-gold-600"
+              >
+                Filtrar
+              </button>
+              <button
+                type="button"
+                onclick="resetFilters()"
+                title="Limpar filtros"
+                class="rounded-xl border border-navy-700 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-gold-400 hover:text-[#0b2236]"
+              >
+                Limpar
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vitrine de imóveis -->
+    <section id="imoveis" class="py-14 sm:py-16">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col justify-between gap-4 border-b border-navy-700 pb-6 md:flex-row md:items-end">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
+              Portfólio Selecionado
+            </p>
+            <h2 class="mt-1 font-display text-3xl font-semibold text-[#0b2236] sm:text-4xl">
+              Imóveis em Destaque em Macaé
+            </h2>
+            <p id="results-counter" class="mt-1.5 text-sm text-slate-600">
+              Carregando imóveis...
+            </p>
+          </div>
+
+          <!-- Abas rápidas -->
+          <div class="inline-flex w-fit rounded-xl border border-navy-700 bg-white p-1 shadow-sm" role="tablist">
+            <button
+              id="tab-todos"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              onclick="setPurposeTab('todos')"
+              class="purpose-tab rounded-lg px-4 py-2 text-xs font-bold transition bg-[#0b2236] text-white"
+            >
+              Todos
+            </button>
+            <button
+              id="tab-venda"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              onclick="setPurposeTab('venda')"
+              class="purpose-tab rounded-lg px-4 py-2 text-xs font-bold transition text-slate-700 hover:text-[#0b2236]"
+            >
+              Comprar
+            </button>
+            <button
+              id="tab-aluguel"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              onclick="setPurposeTab('aluguel')"
+              class="purpose-tab rounded-lg px-4 py-2 text-xs font-bold transition text-slate-700 hover:text-[#0b2236]"
+            >
+              Alugar
+            </button>
+          </div>
+        </div>
+
+        <!-- Grade de imóveis -->
+        <div id="properties-grid" class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"></div>
+
+        <!-- Estado vazio -->
+        <div id="empty-state" class="hidden mt-8 rounded-2xl border border-navy-700 bg-white p-10 text-center">
+          <p class="font-display text-2xl font-semibold text-[#0b2236]">
+            Nenhum imóvel encontrado com esses filtros
+          </p>
+          <p class="mt-2 text-sm text-slate-600">
+            Experimente limpar os filtros ou selecionar outro bairro de Macaé.
+          </p>
+          <button
+            type="button"
+            onclick="resetFilters()"
+            class="mt-5 rounded-xl bg-[#0b2236] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-gold-600"
+          >
+            Mostrar todos os imóveis
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mapa real + guia de bairros -->
+    <section id="mapa-bairros" class="border-y border-navy-700 bg-navy-800/70 py-14 sm:py-16">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
+              Geolocalização em Tempo Real
+            </p>
+            <h2 class="mt-1 font-display text-3xl font-semibold text-[#0b2236] sm:text-4xl">
+              Mapa Interativo &amp; Bairros de Macaé
+            </h2>
+            <p class="mt-1.5 max-w-2xl text-sm text-slate-600">
+              Clique nos pinos do mapa ou nos cartões de bairro para aproximar a região e filtrar os imóveis disponíveis.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="resetMapAndNeighborhood()"
+            class="w-fit rounded-xl border border-navy-700 bg-white px-4 py-2.5 text-xs font-bold text-[#0b2236] shadow-sm transition hover:border-gold-400"
+          >
+            Ver todos os bairros
+          </button>
+        </div>
+
+        <div class="mt-8 grid gap-6 lg:grid-cols-12">
+          <!-- Mapa Leaflet -->
+          <div class="lg:col-span-7">
+            <div class="overflow-hidden rounded-2xl border border-navy-700 bg-white p-2 shadow-lg">
+              <div id="macae-map" class="h-[360px] w-full rounded-xl sm:h-[440px]"></div>
+            </div>
+            <p id="map-status-text" class="mt-2.5 text-xs text-slate-600">
+              Visualizando toda a cidade de Macaé • 9 imóveis georreferenciados.
+            </p>
+          </div>
+
+          <!-- Cartões dos bairros -->
+          <div id="neighborhoods-grid" class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:col-span-5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Avaliação gratuita & Sobre -->
+    <section id="avaliacao" class="py-14 sm:py-16">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="grid gap-10 lg:grid-cols-12 lg:items-start">
+          <!-- Formulário de avaliação -->
+          <div class="lg:col-span-7">
+            <div class="rounded-3xl border border-navy-700 bg-white p-6 shadow-lg sm:p-8">
+              <p class="text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
+                Proprietários em Macaé
+              </p>
+              <h2 class="mt-1 font-display text-3xl font-semibold text-[#0b2236]">
+                Solicite uma Avaliação Gratuita
+              </h2>
+              <p class="mt-2 text-sm text-slate-600">
+                Saiba o posicionamento real do seu imóvel no mercado de Macaé para venda ou locação.
+              </p>
+
+              <form id="evaluation-form" onsubmit="submitEvaluationForm(event)" class="mt-6 space-y-4">
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label for="eval-name" class="mb-1 block text-xs font-semibold text-slate-700">
+                      Seu nome *
+                    </label>
+                    <input
+                      id="eval-name"
+                      type="text"
+                      required
+                      placeholder="Ex.: Mariana Rocha"
+                      class="form-field w-full rounded-xl px-4 py-2.5 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label for="eval-phone" class="mb-1 block text-xs font-semibold text-slate-700">
+                      Telefone / WhatsApp *
+                    </label>
+                    <input
+                      id="eval-phone"
+                      type="tel"
+                      required
+                      oninput="maskPhoneInput(this)"
+                      placeholder="(22) 99999-0000"
+                      class="form-field w-full rounded-xl px-4 py-2.5 text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label for="eval-neighborhood" class="mb-1 block text-xs font-semibold text-slate-700">
+                      Bairro do imóvel *
+                    </label>
+                    <select id="eval-neighborhood" required class="form-field w-full rounded-xl px-4 py-2.5 text-sm">
+                      <option value="">Selecione o bairro</option>
+                      <option value="Cavaleiros">Cavaleiros</option>
+                      <option value="Praia do Pecado">Praia do Pecado</option>
+                      <option value="Glória">Glória</option>
+                      <option value="Imbetiba">Imbetiba</option>
+                      <option value="Riviera Fluminense">Riviera Fluminense</option>
+                      <option value="Centro">Centro</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="eval-goal" class="mb-1 block text-xs font-semibold text-slate-700">
+                      Objetivo
+                    </label>
+                    <select id="eval-goal" class="form-field w-full rounded-xl px-4 py-2.5 text-sm">
+                      <option value="Venda">Venda</option>
+                      <option value="Locação">Locação</option>
+                      <option value="Venda ou Locação">Venda ou Locação</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="eval-notes" class="mb-1 block text-xs font-semibold text-slate-700">
+                    Detalhes do imóvel (quartos, metragem, condomínio)
+                  </label>
+                  <textarea
+                    id="eval-notes"
+                    rows="3"
+                    placeholder="Ex.: Apartamento 3 quartos na Praia do Pecado, 115m², 2 vagas..."
+                    class="form-field w-full rounded-xl px-4 py-2.5 text-sm"
+                  ></textarea>
+                </div>
+
+                <button
+                  type="submit"
+                  class="w-full rounded-xl bg-[#0b2236] px-6 py-3.5 text-sm font-semibold text-white shadow transition hover:bg-gold-600 sm:w-auto"
+                >
+                  Solicitar Avaliação Gratuita
+                </button>
+
+                <div
+                  id="eval-feedback"
+                  class="hidden rounded-xl border border-emerald-600/30 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900"
+                ></div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Sobre a imobiliária -->
+          <div id="sobre" class="space-y-5 lg:col-span-5">
+            <div class="rounded-3xl border border-navy-700 bg-white p-6 shadow-sm sm:p-7">
+              <p class="text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
+                Sobre a Imobiliária Macaé
+              </p>
+              <h3 class="mt-1 font-display text-2xl font-semibold text-[#0b2236]">
+                Atendimento consultivo com leitura local do mercado
+              </h3>
+              <p class="mt-3 text-sm leading-relaxed text-slate-600">
+                Conectamos famílias, executivos e investidores aos imóveis mais bem posicionados de Macaé, reunindo curadoria visual, tour interativo em 360° e acompanhamento jurídico completo.
+              </p>
+
+              <ul class="mt-5 space-y-2.5 text-sm text-slate-700">
+                <li class="flex items-center gap-2.5">
+                  <span class="flex h-5 w-5 items-center justify-center rounded-full bg-gold-500/20 text-xs font-bold text-gold-600">✓</span>
+                  <span>Análise de liquidez e valorização por bairro</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <span class="flex h-5 w-5 items-center justify-center rounded-full bg-gold-500/20 text-xs font-bold text-gold-600">✓</span>
+                  <span>Tour panorâmico 360° nas fotos do imóvel</span>
+                </li>
+                <li class="flex items-center gap-2.5">
+                  <span class="flex h-5 w-5 items-center justify-center rounded-full bg-gold-500/20 text-xs font-bold text-gold-600">✓</span>
+                  <span>Assessoria ágil para compra, locação e financiamento</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Rodapé -->
+    <footer class="border-t border-navy-700 bg-white py-10">
+      <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-center sm:flex-row sm:px-6 sm:text-left lg:px-8">
+        <div>
+          <p class="font-display text-xl font-semibold text-[#0b2236]">Imobiliária Macaé</p>
+          <p class="text-xs text-slate-600">Macaé — Rio de Janeiro • CRECI-RJ Consultivo</p>
+        </div>
+        <p class="text-xs text-slate-500">
+          © <span id="current-year">2026</span> Imobiliária Macaé. Todos os direitos reservados.
+        </p>
+      </div>
+    </footer>
+
+    <!-- Botão flutuante WhatsApp -->
+    <a
+      href="https://wa.me/5522999990000?text=Ol%C3%A1%2C%20gostaria%20de%20falar%20com%20a%20Imobili%C3%A1ria%20Maca%C3%A9."
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Falar no WhatsApp"
+      class="fixed right-5 bottom-5 z-40 inline-flex items-center gap-2.5 rounded-full bg-[#0b2236] px-4 py-3 text-xs font-bold text-white shadow-xl transition hover:scale-105 hover:bg-gold-600"
+    >
+      <span class="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white">✆</span>
+      <span>WhatsApp</span>
+    </a>
+
+    <!-- Modal de detalhes + tour de entrada & 360° -->
+    <div
+      id="property-modal"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0b2236]/65 p-3 backdrop-blur-sm sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+      onclick="handleModalBackdropClick(event, 'property-modal')"
+    >
+      <div class="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-3xl border border-navy-700 bg-white p-4 shadow-2xl sm:p-7">
+        <div class="flex items-start justify-between gap-4 border-b border-navy-700 pb-4">
+          <div>
+            <span id="modal-badge" class="inline-block rounded-full bg-gold-500/20 px-3 py-1 text-xs font-bold text-gold-600"></span>
+            <h3 id="modal-title" class="mt-1.5 font-display text-2xl font-semibold text-[#0b2236] sm:text-3xl"></h3>
+            <p id="modal-location" class="text-xs text-slate-600"></p>
+          </div>
+          <button
+            type="button"
+            onclick="closePropertyModal()"
+            aria-label="Fechar detalhes"
+            class="rounded-xl border border-navy-700 bg-navy-800 px-3 py-2 text-sm font-bold text-[#0b2236] transition hover:border-gold-400"
+          >
+            ✕
+          </button>
+        </div>
+
+        <!-- Palco de entrada + panorâmica 360° -->
+        <div class="mt-5">
+          <div class="tour-360-stage h-[260px] rounded-2xl border border-navy-700 sm:h-[380px]" id="tour-360-stage">
+            <div id="tour-360-layer" class="tour-360-layer">
+              <img
+                id="modal-main-image"
+                src=""
+                onerror="this.onerror=null;this.src='https://placehold.co/1200x700/e9e2d5/0b2236?text=Ambiente+do+Imovel';"
+                alt="Foto panorâmica do imóvel"
+              />
+            </div>
+
+            <!-- Etiqueta superior -->
+            <div class="pointer-events-none absolute top-3 left-3 flex flex-wrap items-center gap-2">
+              <span class="rounded-full bg-[#0b2236]/85 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                Arraste para girar 360° • Scroll dá zoom de entrada
+              </span>
+              <span id="tour-angle-readout" class="rounded-full bg-gold-500 px-2.5 py-1 text-[11px] font-bold text-[#0b2236]">
+                0° • Zoom 1.18x
+              </span>
+            </div>
+
+            <!-- Controles de movimento e giro -->
+            <div class="absolute right-3 bottom-3 left-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onclick="nudgeTourYaw(-28)"
+                  class="rounded-lg bg-[#0b2236]/85 px-2.5 py-1.5 text-xs font-bold text-white backdrop-blur-sm hover:bg-gold-600"
+                >
+                  ↺ Esq
+                </button>
+                <button
+                  type="button"
+                  onclick="nudgeTourYaw(28)"
+                  class="rounded-lg bg-[#0b2236]/85 px-2.5 py-1.5 text-xs font-bold text-white backdrop-blur-sm hover:bg-gold-600"
+                >
+                  Dir ↻
+                </button>
+                <button
+                  type="button"
+                  onclick="stepTourZoom(0.16)"
+                  class="rounded-lg bg-[#0b2236]/85 px-2.5 py-1.5 text-xs font-bold text-white backdrop-blur-sm hover:bg-gold-600"
+                >
+                  Entrar +
+                </button>
+                <button
+                  type="button"
+                  onclick="stepTourZoom(-0.16)"
+                  class="rounded-lg bg-[#0b2236]/85 px-2.5 py-1.5 text-xs font-bold text-white backdrop-blur-sm hover:bg-gold-600"
+                >
+                  Afastar -
+                </button>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <button
+                  id="btn-auto-360"
+                  type="button"
+                  onclick="toggleAuto360()"
+                  class="rounded-lg bg-gold-500 px-3 py-1.5 text-xs font-bold text-[#0b2236] shadow hover:bg-gold-400"
+                >
+                  Auto 360°
+                </button>
+                <button
+                  type="button"
+                  onclick="resetTourView()"
+                  class="rounded-lg bg-white/90 px-2.5 py-1.5 text-xs font-bold text-[#0b2236] hover:bg-white"
+                >
+                  Centralizar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Miniaturas -->
+          <div id="modal-thumbnails" class="mt-3 flex gap-2.5 overflow-x-auto pb-1"></div>
+        </div>
+
+        <!-- Informações, simulador e visita -->
+        <div class="mt-6 grid gap-6 lg:grid-cols-12">
+          <div class="space-y-4 lg:col-span-7">
+            <div class="flex flex-wrap items-baseline justify-between gap-2 rounded-2xl border border-navy-700 bg-navy-800/70 p-4">
+              <div>
+                <p class="text-xs text-slate-600">Valor do imóvel</p>
+                <p id="modal-price" class="font-display text-3xl font-bold text-[#0b2236]"></p>
+              </div>
+              <div id="modal-specs" class="flex flex-wrap gap-2 text-xs font-semibold text-slate-700"></div>
+            </div>
+
+            <p id="modal-description" class="text-sm leading-relaxed text-slate-600"></p>
+
+            <!-- Simulador rápido -->
+            <div id="modal-simulator" class="rounded-2xl border border-navy-700 bg-navy-950 p-4">
+              <p class="text-xs font-bold uppercase tracking-wider text-gold-600">
+                Simulador Estimado de Parcelas
+              </p>
+              <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label for="sim-down-payment" class="block text-xs font-medium text-slate-700">
+                    Entrada (%)
+                  </label>
+                  <select id="sim-down-payment" onchange="updateModalSimulation()" class="form-field mt-1 w-full rounded-xl px-3 py-2 text-sm">
+                    <option value="0.2">20% de entrada</option>
+                    <option value="0.3" selected>30% de entrada</option>
+                    <option value="0.5">50% de entrada</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="sim-months" class="block text-xs font-medium text-slate-700">
+                    Prazo
+                  </label>
+                  <select id="sim-months" onchange="updateModalSimulation()" class="form-field mt-1 w-full rounded-xl px-3 py-2 text-sm">
+                    <option value="120">120 meses (10 anos)</option>
+                    <option value="240">240 meses (20 anos)</option>
+                    <option value="360" selected>360 meses (30 anos)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-navy-700 pt-3 text-sm">
+                <span class="text-slate-600">Parcela estimada:</span>
+                <strong id="sim-monthly-value" class="text-base font-bold text-[#0b2236]">R$ 0</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Agendamento e WhatsApp -->
+          <div class="lg:col-span-5">
+            <div class="rounded-2xl border border-navy-700 bg-navy-800/60 p-4 sm:p-5">
+              <h4 class="font-display text-xl font-semibold text-[#0b2236]">
+                Agendar Visita Presencial
+              </h4>
+              <p class="mt-1 text-xs text-slate-600">
+                Deixe seu contato ou fale direto com um especialista sobre este imóvel.
+              </p>
+
+              <form id="visit-form" onsubmit="submitVisitForm(event)" class="mt-4 space-y-3">
+                <input
+                  id="visit-name"
+                  type="text"
+                  required
+                  placeholder="Seu nome"
+                  class="form-field w-full rounded-xl px-3.5 py-2 text-sm"
+                />
+                <input
+                  id="visit-phone"
+                  type="tel"
+                  required
+                  oninput="maskPhoneInput(this)"
+                  placeholder="(22) 99999-0000"
+                  class="form-field w-full rounded-xl px-3.5 py-2 text-sm"
+                />
+                <input
+                  id="visit-date"
+                  type="date"
+                  class="form-field w-full rounded-xl px-3.5 py-2 text-sm"
+                />
+                <button
+                  type="submit"
+                  class="w-full rounded-xl bg-[#0b2236] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-gold-600"
+                >
+                  Confirmar Solicitação de Visita
+                </button>
+              </form>
+
+              <p id="visit-feedback" class="mt-2.5 hidden rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-900"></p>
+
+              <a
+                id="modal-whatsapp-link"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-gold-500 px-4 py-2.5 text-xs font-bold text-[#0b2236] transition hover:bg-gold-400"
+              >
+                <span>Chamar Especialista no WhatsApp</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de imóveis salvos -->
+    <div
+      id="favorites-modal"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0b2236]/65 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="favorites-modal-title"
+      onclick="handleModalBackdropClick(event, 'favorites-modal')"
+    >
+      <div class="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-navy-700 bg-white p-6 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-navy-700 pb-4">
+          <h3 id="favorites-modal-title" class="font-display text-2xl font-semibold text-[#0b2236]">
+            Imóveis Salvos
+          </h3>
+          <button
+            type="button"
+            onclick="closeFavoritesModal()"
+            class="rounded-xl border border-navy-700 bg-navy-800 px-3 py-1.5 text-xs font-bold text-[#0b2236]"
+          >
+            ✕ Fechar
+          </button>
+        </div>
+        <div id="favorites-list" class="mt-4 space-y-3"></div>
+      </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <script>
+      // Dados dos imóveis em Macaé - RJ
+      const PROPERTIES = [
+        {
+          id: 1,
+          title: 'Residência Solaris',
+          purpose: 'venda',
+          type: 'Casa',
+          neighborhood: 'Riviera Fluminense',
+          price: 1850000,
+          area: 290,
+          bedrooms: 4,
+          bathrooms: 5,
+          parking: 3,
+          lat: -22.3458,
+          lng: -41.7892,
+          description: 'Casa contemporânea em condomínio fechado na Riviera Fluminense, com pé-direito duplo, área gourmet integrada e piscina privativa.',
+          images: [
+            'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=80',
+            'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=80',
+            'https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1400&q=80',
+          ],
+        },
+        {
+          id: 2,
+          title: 'Cobertura Vista Mar Cavaleiros',
+          purpose: 'venda',
+          type: 'Cobertura',
+          neighborhood: 'Cavaleiros',
+          price: 1490000,
+          area: 215,
+          bedrooms: 3,
+          bathrooms: 4,
+          parking: 3,
+          lat: -22.3821,
+          lng: -41.7684,
+          description: 'Cobertura duplex a poucos passos da Praia dos Cavaleiros, com terraço panorâmico, deck com hidromassagem e varanda gourmet.',
+          images: [
+            'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1400&q=80',
+            'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80',
+          ],
+        },
+        {
+          id: 3,
+          title: 'Apartamento Brisa do Pecado',
+          purpose: 'venda',
+          type: 'Apartamento',
+          neighborhood: 'Praia do Pecado',
+          price: 890000,
+          area: 124,
+          bedrooms: 3,
+          bathrooms: 3,
+          parking: 2,
+          lat: -22.3695,
+          lng: -41.7745,
+          description: 'Planta inteligente na Praia do Pecado, ventilação cruzada, varanda ampla e lazer completo no condomínio.',
+          images: [
+            'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80',
+            'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=80',
+          ],
+        },
+        {
+          id: 4,
+          title: 'Apartamento Executivo Imbetiba',
+          purpose: 'aluguel',
+          type: 'Apartamento',
+          neighborhood: 'Imbetiba',
+          price: 4200,
+          area: 92,
+          bedrooms: 2,
+          bathrooms: 2,
+          parking: 2,
+          lat: -22.3912,
+          lng: -41.7856,
+          description: 'Ideal para quem busca praticidade em Imbetiba, próximo à praia, centro empresarial e vias de acesso rápido.',
+          images: [
+            'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=80',
+            'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1400&q=80',
+          ],
+        },
+        {
+          id: 5,
+          title: 'Casa Jardim da Glória',
+          purpose: 'venda',
+          type: 'Casa',
+          neighborhood: 'Glória',
+          price: 1120000,
+          area: 210,
+          bedrooms: 3,
+          bathrooms: 4,
+          parking: 2,
+          lat: -22.3618,
+          lng: -41.7824,
+          description: 'Casa espaçosa na Glória com suíte master, sala iluminada e quintal arborizado perfeito para receber amigos e família.',
+          images: [
+            'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=80',
+            'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=80',
+          ],
+        },
+        {
+          id: 6,
+          title: 'Sala Corporativa Centro Macaé',
+          purpose: 'aluguel',
+          type: 'Comercial',
+          neighborhood: 'Centro',
+          price: 3600,
+          area: 78,
+          bedrooms: 0,
+          bathrooms: 2,
+          parking: 2,
+          lat: -22.3768,
+          lng: -41.7865,
+          description: 'Escritório bem localizado no Centro de Macaé, pronto para consultórios, advocacia, engenharia ou operações corporativas.',
+          images: [
+            'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1400&q=80',
+            'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1400&q=80',
+          ],
+        },
+        {
+          id: 7,
+          title: 'Apartamento Horizon Cavaleiros',
+          purpose: 'aluguel',
+          type: 'Apartamento',
+          neighborhood: 'Cavaleiros',
+          price: 5800,
+          area: 118,
+          bedrooms: 3,
+          bathrooms: 3,
+          parking: 2,
+          lat: -22.3845,
+          lng: -41.7712,
+          description: 'Apartamento moderno no polo gastronômico dos Cavaleiros, com varanda gourmet, academia e portaria 24h.',
+          images: [
+            'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1400&q=80',
+            'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1400&q=80',
+          ],
+        },
+        {
+          id: 8,
+          title: 'Sobrado Reserva Riviera',
+          purpose: 'aluguel',
+          type: 'Casa',
+          neighborhood: 'Riviera Fluminense',
+          price: 7900,
+          area: 245,
+          bedrooms: 4,
+          bathrooms: 4,
+          parking: 3,
+          lat: -22.3489,
+          lng: -41.7861,
+          description: 'Sobrado silencioso e seguro na Riviera Fluminense, com espaço de lazer, churrasqueira e suítes climatizadas.',
+          images: [
+            'https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1400&q=80',
+            'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=80',
+          ],
+        },
+        {
+          id: 9,
+          title: 'Cobertura Solaris Pecado',
+          purpose: 'venda',
+          type: 'Cobertura',
+          neighborhood: 'Praia do Pecado',
+          price: 1680000,
+          area: 230,
+          bedrooms: 4,
+          bathrooms: 4,
+          parking: 3,
+          lat: -22.3672,
+          lng: -41.7721,
+          description: 'Cobertura linear e rooftop privativo próximo à orla da Praia do Pecado, com acabamento refinado e vista aberta.',
+          images: [
+            'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=80',
+            'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1400&q=80',
+          ],
+        },
+      ];
+
+      // Metadados dos bairros
+      const NEIGHBORHOODS = [
+        {
+          name: 'Cavaleiros',
+          lat: -22.383,
+          lng: -41.77,
+          zoom: 15,
+          tag: 'Orla & Gastronomia',
+          summary: 'Bares, restaurantes, praia e empreendimentos modernos muito procurados.',
+        },
+        {
+          name: 'Praia do Pecado',
+          lat: -22.368,
+          lng: -41.773,
+          zoom: 15,
+          tag: 'Residencial & Mar',
+          summary: 'Clima tranquilo, arborizado e excelente liquidez para moradia e veraneio.',
+        },
+        {
+          name: 'Glória',
+          lat: -22.362,
+          lng: -41.782,
+          zoom: 15,
+          tag: 'Praticidade & Acesso',
+          summary: 'Fácil deslocamento, comércio variado e casas e apartamentos espaçosos.',
+        },
+        {
+          name: 'Imbetiba',
+          lat: -22.391,
+          lng: -41.786,
+          zoom: 15,
+          tag: 'Tradicional & Corporativo',
+          summary: 'Próximo ao centro empresarial, serviços e áreas históricas da cidade.',
+        },
+        {
+          name: 'Riviera Fluminense',
+          lat: -22.347,
+          lng: -41.788,
+          zoom: 15,
+          tag: 'Condomínios & Casas',
+          summary: 'Forte presença de condomínios fechados, segurança e metragem generosa.',
+        },
+        {
+          name: 'Centro',
+          lat: -22.377,
+          lng: -41.786,
+          zoom: 15,
+          tag: 'Comércio & Serviços',
+          summary: 'Ponto central com bancos, comércio, salas corporativas e mobilidade.',
+        },
+      ];
+
+      // Estado da aplicação
+      let favorites = loadFavorites();
+      let activeProperty = null;
+      let activeImageIndex = 0;
+
+      // Estado do tour de entrada + 360°
+      let tourYaw = 0;       // rotação horizontal em graus (-180 a 180)
+      let tourPitch = 0;     // inclinação vertical sutil (-10 a 10)
+      let tourZoom = 1.18;   // zoom de entrada (1.0 = afastado, até 1.75 = dentro do ambiente)
+      let isDragging360 = false;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let auto360Interval = null;
+
+      // Estado do mapa Leaflet
+      let macaeMap = null;
+      let mapMarkers = [];
+
+      function loadFavorites() {
+        try {
+          const raw = localStorage.getItem('macae_imoveis_salvos');
+          return raw ? JSON.parse(raw) : [];
+        } catch (err) {
+          return [];
+        }
+      }
+
+      function saveFavorites() {
+        try {
+          localStorage.setItem('macae_imoveis_salvos', JSON.stringify(favorites));
+        } catch (err) {
+          // Ignora erro de armazenamento restrito
+        }
+        updateFavoritesBadge();
+      }
+
+      function updateFavoritesBadge() {
+        const count = favorites.length;
+        const desktopEl = document.getElementById('favorites-count');
+        const mobileEl = document.getElementById('favorites-count-mobile');
+        if (desktopEl) desktopEl.textContent = String(count);
+        if (mobileEl) mobileEl.textContent = String(count);
+      }
+
+      function formatPrice(prop) {
+        const formatted = prop.price.toLocaleString('pt-BR', {
+          style: 'currency',
+          currency: 'BRL',
+          maximumFractionDigits: 0,
+        });
+        return prop.purpose === 'aluguel' ? `${formatted}/mês` : formatted;
+      }
+
+      function setPurposeTab(purpose) {
+        const select = document.getElementById('filter-purpose');
+        if (select) select.value = purpose;
+
+        document.querySelectorAll('.purpose-tab').forEach((btn) => {
+          const isSelected = btn.id === `tab-${purpose}`;
+          btn.setAttribute('aria-selected', String(isSelected));
+          if (isSelected) {
+            btn.className = 'purpose-tab rounded-lg px-4 py-2 text-xs font-bold transition bg-[#0b2236] text-white';
+          } else {
+            btn.className = 'purpose-tab rounded-lg px-4 py-2 text-xs font-bold transition text-slate-700 hover:text-[#0b2236]';
+          }
+        });
+
+        applyFilters();
+      }
+
+      function syncPurposeTabsAndFilter() {
+        const purpose = document.getElementById('filter-purpose')?.value || 'todos';
+        document.querySelectorAll('.purpose-tab').forEach((btn) => {
+          const isSelected = btn.id === `tab-${purpose}`;
+          btn.setAttribute('aria-selected', String(isSelected));
+          if (isSelected) {
+            btn.className = 'purpose-tab rounded-lg px-4 py-2 text-xs font-bold transition bg-[#0b2236] text-white';
+          } else {
+            btn.className = 'purpose-tab rounded-lg px-4 py-2 text-xs font-bold transition text-slate-700 hover:text-[#0b2236]';
+          }
+        });
+        applyFilters();
+      }
+
+      function onNeighborhoodSelectChange() {
+        const neighborhood = document.getElementById('filter-neighborhood')?.value || 'todos';
+        if (neighborhood === 'todos') {
+          resetMapView();
+        } else {
+          focusNeighborhoodOnMap(neighborhood, false);
+        }
+        applyFilters();
+      }
+
+      function resetFilters() {
+        document.getElementById('filter-purpose').value = 'todos';
+        document.getElementById('filter-type').value = 'todos';
+        document.getElementById('filter-neighborhood').value = 'todos';
+        document.getElementById('filter-price').value = 'todos';
+        setPurposeTab('todos');
+        resetMapView();
+      }
+
+      function getFilteredProperties() {
+        const purpose = document.getElementById('filter-purpose')?.value || 'todos';
+        const type = document.getElementById('filter-type')?.value || 'todos';
+        const neighborhood = document.getElementById('filter-neighborhood')?.value || 'todos';
+        const priceRange = document.getElementById('filter-price')?.value || 'todos';
+
+        return PROPERTIES.filter((prop) => {
+          if (purpose !== 'todos' && prop.purpose !== purpose) return false;
+          if (type !== 'todos' && prop.type !== type) return false;
+          if (neighborhood !== 'todos' && prop.neighborhood !== neighborhood) return false;
+
+          if (priceRange !== 'todos') {
+            const effectiveValue = prop.purpose === 'aluguel' ? prop.price * 100 : prop.price;
+            if (priceRange === 'ate-500k' && effectiveValue > 500000) return false;
+            if (priceRange === '500k-1200k' && (effectiveValue < 500000 || effectiveValue > 1200000)) return false;
+            if (priceRange === 'acima-1200k' && effectiveValue <= 1200000) return false;
+          }
+
+          return true;
+        });
+      }
+
+      function applyFilters() {
+        const filtered = getFilteredProperties();
+        renderProperties(filtered);
+        updateMapMarkers(filtered);
+      }
+
+      function renderProperties(list) {
+        const grid = document.getElementById('properties-grid');
+        const emptyState = document.getElementById('empty-state');
+        const counter = document.getElementById('results-counter');
+
+        if (!grid) return;
+
+        if (counter) {
+          counter.textContent = `${list.length} ${list.length === 1 ? 'imóvel encontrado' : 'imóveis encontrados'} em Macaé`;
+        }
+
+        if (!list.length) {
+          grid.innerHTML = '';
+          emptyState?.classList.remove('hidden');
+          return;
+        }
+
+        emptyState?.classList.add('hidden');
+
+        grid.innerHTML = list
+          .map((prop) => {
+            const isFav = favorites.includes(prop.id);
+            const purposeLabel = prop.purpose === 'venda' ? 'Venda' : 'Locação';
+            const fallbackUrl = `https://placehold.co/800x600/e9e2d5/0b2236?text=${encodeURIComponent(prop.title)}`;
+
+            return `
+              <article class="property-card flex flex-col overflow-hidden rounded-2xl">
+                <div class="card-photo-stage h-56 w-full bg-navy-800">
+                  <img
+                    src="${prop.images[0]}"
+                    onerror="this.onerror=null;this.src='${fallbackUrl}';"
+                    alt="${prop.title} em ${prop.neighborhood}, Macaé"
+                    class="h-full w-full object-cover"
+                    loading="lazy"
+                  />
+                  <div class="absolute top-3 left-3 flex items-center gap-1.5">
+                    <span class="rounded-full bg-[#0b2236]/90 px-3 py-1 text-[11px] font-bold text-white">
+                      ${purposeLabel}
+                    </span>
+                    <span class="rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-[#0b2236] shadow-sm">
+                      ${prop.type}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onclick="toggleFavorite(${prop.id})"
+                    aria-label="${isFav ? 'Remover dos salvos' : 'Salvar imóvel'}"
+                    class="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-base shadow transition hover:scale-105 ${
+                      isFav ? 'text-rose-600' : 'text-slate-600'
+                    }"
+                  >
+                    ${isFav ? '♥' : '♡'}
+                  </button>
+                </div>
+
+                <div class="flex flex-1 flex-col justify-between p-5">
+                  <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-gold-600">
+                      ${prop.neighborhood} • Macaé
+                    </p>
+                    <h3 class="mt-1 font-display text-2xl font-semibold text-[#0b2236]">
+                      ${prop.title}
+                    </h3>
+                    <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                      ${prop.description}
+                    </p>
+
+                    <div class="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-slate-700">
+                      <span class="rounded-lg bg-navy-800 px-2.5 py-1">${prop.area} m²</span>
+                      ${prop.bedrooms > 0 ? `<span class="rounded-lg bg-navy-800 px-2.5 py-1">${prop.bedrooms} quartos</span>` : ''}
+                      <span class="rounded-lg bg-navy-800 px-2.5 py-1">${prop.parking} vagas</span>
+                    </div>
+                  </div>
+
+                  <div class="mt-5 flex items-center justify-between gap-3 border-t border-navy-700 pt-4">
+                    <div>
+                      <p class="text-[11px] text-slate-500">Valor</p>
+                      <p class="text-lg font-bold text-[#0b2236]">${formatPrice(prop)}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onclick="openPropertyModal(${prop.id})"
+                      class="rounded-xl bg-[#0b2236] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-gold-600"
+                    >
+                      Tour 360° &amp; Detalhes
+                    </button>
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+      }
+
+      function toggleFavorite(id) {
+        if (favorites.includes(id)) {
+          favorites = favorites.filter((item) => item !== id);
+        } else {
+          favorites.push(id);
+        }
+        saveFavorites();
+        applyFilters();
+        if (!document.getElementById('favorites-modal').classList.contains('hidden')) {
+          renderFavoritesModal();
+        }
+      }
+
+      function openFavoritesModal() {
+        renderFavoritesModal();
+        const modal = document.getElementById('favorites-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeFavoritesModal() {
+        const modal = document.getElementById('favorites-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function renderFavoritesModal() {
+        const container = document.getElementById('favorites-list');
+        const savedProps = PROPERTIES.filter((p) => favorites.includes(p.id));
+
+        if (!savedProps.length) {
+          container.innerHTML = `
+            <div class="rounded-2xl border border-navy-700 bg-navy-800/60 p-6 text-center text-sm text-slate-600">
+              Você ainda não salvou nenhum imóvel. Clique no coração nos cards para guardar suas opções favoritas.
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = savedProps
+          .map(
+            (prop) => `
+            <div class="flex flex-col justify-between gap-3 rounded-2xl border border-navy-700 bg-navy-800/50 p-3.5 sm:flex-row sm:items-center">
+              <div class="flex items-center gap-3.5">
+                <img
+                  src="${prop.images[0]}"
+                  onerror="this.onerror=null;this.src='https://placehold.co/160x120/e9e2d5/0b2236?text=Imovel';"
+                  alt="${prop.title}"
+                  class="h-16 w-20 rounded-xl object-cover"
+                />
+                <div>
+                  <p class="text-[11px] font-bold uppercase text-gold-600">${prop.neighborhood}</p>
+                  <h4 class="font-display text-lg font-semibold text-[#0b2236]">${prop.title}</h4>
+                  <p class="text-xs font-bold text-slate-700">${formatPrice(prop)}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  onclick="closeFavoritesModal(); openPropertyModal(${prop.id});"
+                  class="rounded-xl bg-[#0b2236] px-3.5 py-2 text-xs font-bold text-white hover:bg-gold-600"
+                >
+                  Ver
+                </button>
+                <button
+                  type="button"
+                  onclick="toggleFavorite(${prop.id})"
+                  class="rounded-xl border border-navy-700 bg-white px-3 py-2 text-xs font-bold text-rose-600"
+                >
+                  Remover
+                </button>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      // Modal de detalhes + movimento de entrada e panorâmica 360°
+      function openPropertyModal(id) {
+        const prop = PROPERTIES.find((item) => item.id === id);
+        if (!prop) return;
+
+        activeProperty = prop;
+        activeImageIndex = 0;
+
+        document.getElementById('modal-badge').textContent =
+          `${prop.purpose === 'venda' ? 'À Venda' : 'Para Locação'} • ${prop.type}`;
+        document.getElementById('modal-title').textContent = prop.title;
+        document.getElementById('modal-location').textContent = `${prop.neighborhood}, Macaé - RJ`;
+        document.getElementById('modal-price').textContent = formatPrice(prop);
+        document.getElementById('modal-description').textContent = prop.description;
+
+        document.getElementById('modal-specs').innerHTML = `
+          <span class="rounded-lg border border-navy-700 bg-white px-2.5 py-1">${prop.area} m²</span>
+          ${prop.bedrooms > 0 ? `<span class="rounded-lg border border-navy-700 bg-white px-2.5 py-1">${prop.bedrooms} quartos</span>` : ''}
+          <span class="rounded-lg border border-navy-700 bg-white px-2.5 py-1">${prop.bathrooms} banheiros</span>
+          <span class="rounded-lg border border-navy-700 bg-white px-2.5 py-1">${prop.parking} vagas</span>
+        `;
+
+        const simBox = document.getElementById('modal-simulator');
+        if (prop.purpose === 'venda') {
+          simBox.classList.remove('hidden');
+          updateModalSimulation();
+        } else {
+          simBox.classList.add('hidden');
+        }
+
+        const waMessage = encodeURIComponent(
+          `Olá! Tenho interesse no imóvel "${prop.title}" (${prop.neighborhood}) - ${formatPrice(prop)}.`
+        );
+        document.getElementById('modal-whatsapp-link').href =
+          `https://wa.me/5522999990000?text=${waMessage}`;
+
+        document.getElementById('visit-feedback').classList.add('hidden');
+        renderModalThumbnails();
+        setModalImage(0);
+
+        const modal = document.getElementById('property-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closePropertyModal() {
+        stopAuto360();
+        const modal = document.getElementById('property-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        activeProperty = null;
+      }
+
+      function handleModalBackdropClick(event, modalId) {
+        if (event.target.id === modalId) {
+          if (modalId === 'property-modal') closePropertyModal();
+          if (modalId === 'favorites-modal') closeFavoritesModal();
+        }
+      }
+
+      function renderModalThumbnails() {
+        const container = document.getElementById('modal-thumbnails');
+        if (!activeProperty || !container) return;
+
+        container.innerHTML = activeProperty.images
+          .map((imgUrl, idx) => {
+            const activeClass =
+              idx === activeImageIndex
+                ? 'border-gold-500 ring-2 ring-gold-500/30'
+                : 'border-navy-700 opacity-75 hover:opacity-100';
+            return `
+              <button
+                type="button"
+                onclick="setModalImage(${idx})"
+                class="h-16 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition ${activeClass}"
+              >
+                <img src="${imgUrl}" alt="Ambiente ${idx + 1}" class="h-full w-full object-cover" />
+              </button>
+            `;
+          })
+          .join('');
+      }
+
+      function setModalImage(index) {
+        if (!activeProperty) return;
+        activeImageIndex = index;
+        const imgEl = document.getElementById('modal-main-image');
+        imgEl.src = activeProperty.images[index];
+        renderModalThumbnails();
+        // Inicia com leve movimento de entrada no ambiente
+        tourYaw = 0;
+        tourPitch = 0;
+        tourZoom = 1.24;
+        renderTourTransform(true);
+      }
+
+      function renderTourTransform(smooth = false) {
+        const layer = document.getElementById('tour-360-layer');
+        const readout = document.getElementById('tour-angle-readout');
+        if (!layer) return;
+
+        layer.style.transition = smooth ? 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+        const panX = (tourYaw / 180) * 18; // deslocamento panorâmico em %
+        const panY = (tourPitch / 12) * -6;
+        layer.style.transform = `scale(${tourZoom.toFixed(2)}) translate3d(${panX.toFixed(2)}%, ${panY.toFixed(2)}%, 0) rotateY(${(tourYaw * 0.22).toFixed(1)}deg)`;
+
+        if (readout) {
+          const deg = Math.round(tourYaw);
+          readout.textContent = `${deg >= 0 ? '+' : ''}${deg}° • Zoom ${tourZoom.toFixed(2)}x`;
+        }
+      }
+
+      function nudgeTourYaw(deltaDeg) {
+        stopAuto360();
+        tourYaw += deltaDeg;
+        if (tourYaw > 180) tourYaw = -180;
+        if (tourYaw < -180) tourYaw = 180;
+        renderTourTransform(true);
+      }
+
+      function stepTourZoom(deltaZoom) {
+        tourZoom = Math.min(1.8, Math.max(1.0, tourZoom + deltaZoom));
+        renderTourTransform(true);
+      }
+
+      function resetTourView() {
+        stopAuto360();
+        tourYaw = 0;
+        tourPitch = 0;
+        tourZoom = 1.22;
+        renderTourTransform(true);
+      }
+
+      function toggleAuto360() {
+        if (auto360Interval) {
+          stopAuto360();
+          return;
+        }
+        const btn = document.getElementById('btn-auto-360');
+        if (btn) btn.textContent = 'Pausar 360°';
+        auto360Interval = setInterval(() => {
+          tourYaw += 1.4;
+          if (tourYaw > 180) tourYaw = -180;
+          renderTourTransform(false);
+        }, 30);
+      }
+
+      function stopAuto360() {
+        if (auto360Interval) {
+          clearInterval(auto360Interval);
+          auto360Interval = null;
+        }
+        const btn = document.getElementById('btn-auto-360');
+        if (btn) btn.textContent = 'Auto 360°';
+      }
+
+      function setup360StageEvents() {
+        const stage = document.getElementById('tour-360-stage');
+        if (!stage) return;
+
+        stage.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button')) return;
+          stopAuto360();
+          isDragging360 = true;
+          dragStartX = e.clientX;
+          dragStartY = e.clientY;
+          stage.setPointerCapture(e.pointerId);
+        });
+
+        stage.addEventListener('pointermove', (e) => {
+          if (!isDragging360) return;
+          const dx = e.clientX - dragStartX;
+          const dy = e.clientY - dragStartY;
+          dragStartX = e.clientX;
+          dragStartY = e.clientY;
+
+          tourYaw = Math.max(-180, Math.min(180, tourYaw + dx * 0.55));
+          tourPitch = Math.max(-10, Math.min(10, tourPitch + dy * 0.12));
+          renderTourTransform(false);
+        });
+
+        const endDrag = () => {
+          isDragging360 = false;
+        };
+        stage.addEventListener('pointerup', endDrag);
+        stage.addEventListener('pointercancel', endDrag);
+
+        stage.addEventListener(
+          'wheel',
+          (e) => {
+            e.preventDefault();
+            const delta = e.deltaY < 0 ? 0.1 : -0.1;
+            tourZoom = Math.min(1.8, Math.max(1.0, tourZoom + delta));
+            renderTourTransform(false);
+          },
+          { passive: false }
+        );
+      }
+
+      function updateModalSimulation() {
+        if (!activeProperty || activeProperty.purpose !== 'venda') return;
+        const downRatio = parseFloat(document.getElementById('sim-down-payment')?.value || '0.3');
+        const months = parseInt(document.getElementById('sim-months')?.value || '360', 10);
+        const financed = activeProperty.price * (1 - downRatio);
+        const monthlyRate = 0.0085; // taxa estimada de referência (~10,2% a.a.)
+        const factor = Math.pow(1 + monthlyRate, months);
+        const monthlyPayment = (financed * (monthlyRate * factor)) / (factor - 1);
+
+        const el = document.getElementById('sim-monthly-value');
+        if (el) {
+          el.textContent = monthlyPayment.toLocaleString('pt-BR', {
+            style: 'currency',
+            currency: 'BRL',
+            maximumFractionDigits: 0,
+          });
+        }
+      }
+
+      // Mapa real com Leaflet em Macaé - RJ
+      function initMacaeMap() {
+        const mapEl = document.getElementById('macae-map');
+        if (!mapEl || typeof L === 'undefined') return;
+
+        macaeMap = L.map('macae-map', {
+          center: [-22.373, -41.78],
+          zoom: 13,
+          scrollWheelZoom: false,
+        });
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; OpenStreetMap &copy; CARTO',
+          maxZoom: 19,
+        }).addTo(macaeMap);
+
+        updateMapMarkers(PROPERTIES);
+        renderNeighborhoodCards();
+      }
+
+      function updateMapMarkers(list) {
+        if (!macaeMap || typeof L === 'undefined') return;
+
+        mapMarkers.forEach((m) => macaeMap.removeLayer(m));
+        mapMarkers = [];
+
+        list.forEach((prop, idx) => {
+          const icon = L.divIcon({
+            className: 'gold-marker-icon',
+            html: `<div class="gold-pin">${idx + 1}</div>`,
+            iconSize: [28, 28],
+            iconAnchor: [14, 14],
+          });
+
+          const marker = L.marker([prop.lat, prop.lng], { icon }).addTo(macaeMap);
+          marker.bindPopup(`
+            <div style="min-width:190px;font-family:Manrope,sans-serif;">
+              <p style="margin:0;font-size:10px;font-weight:700;text-transform:uppercase;color:#9a732b;">${prop.neighborhood}</p>
+              <p style="margin:2px 0 4px;font-size:13px;font-weight:700;color:#0b2236;">${prop.title}</p>
+              <p style="margin:0 0 8px;font-size:12px;font-weight:700;color:#334155;">${formatPrice(prop)}</p>
+              <button
+                type="button"
+                onclick="openPropertyModal(${prop.id})"
+                style="width:100%;border:0;border-radius:8px;background:#0b2236;color:#fff;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;"
+              >
+                Abrir Tour 360°
+              </button>
+            </div>
+          `);
+
+          mapMarkers.push(marker);
+        });
+
+        const statusEl = document.getElementById('map-status-text');
+        if (statusEl) {
+          const selectedBairro = document.getElementById('filter-neighborhood')?.value || 'todos';
+          statusEl.textContent =
+            selectedBairro === 'todos'
+              ? `Visualizando Macaé • ${list.length} ${list.length === 1 ? 'imóvel no mapa' : 'imóveis no mapa'}.`
+              : `Bairro selecionado: ${selectedBairro} • ${list.length} ${list.length === 1 ? 'imóvel' : 'imóveis'}.`;
+        }
+      }
+
+      function renderNeighborhoodCards() {
+        const container = document.getElementById('neighborhoods-grid');
+        if (!container) return;
+
+        const selected = document.getElementById('filter-neighborhood')?.value || 'todos';
+
+        container.innerHTML = NEIGHBORHOODS.map((b) => {
+          const count = PROPERTIES.filter((p) => p.neighborhood === b.name).length;
+          const isSelected = selected === b.name;
+          return `
+            <button
+              type="button"
+              onclick="selectNeighborhoodCard('${b.name}')"
+              class="flex flex-col justify-between rounded-2xl border p-4 text-left transition ${
+                isSelected
+                  ? 'border-gold-500 bg-white ring-2 ring-gold-500/30 shadow-md'
+                  : 'border-navy-700 bg-white hover:border-gold-400 shadow-sm'
+              }"
+            >
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-gold-600">${b.tag}</span>
+                  <span class="rounded-full bg-navy-800 px-2 py-0.5 text-[11px] font-bold text-[#0b2236]">${count}</span>
+                </div>
+                <h3 class="mt-1 font-display text-xl font-semibold text-[#0b2236]">${b.name}</h3>
+                <p class="mt-1 text-xs leading-relaxed text-slate-600">${b.summary}</p>
+              </div>
+              <span class="mt-3 inline-block text-xs font-bold text-[#0b2236]">
+                Explorar no mapa →
+              </span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function selectNeighborhoodCard(name) {
+        const select = document.getElementById('filter-neighborhood');
+        if (select) select.value = name;
+        focusNeighborhoodOnMap(name, true);
+        applyFilters();
+        renderNeighborhoodCards();
+      }
+
+      function focusNeighborhoodOnMap(name, openFirstPopup) {
+        const info = NEIGHBORHOODS.find((b) => b.name === name);
+        if (!info || !macaeMap) return;
+
+        macaeMap.flyTo([info.lat, info.lng], info.zoom, { duration: 0.8 });
+
+        if (openFirstPopup) {
+          const matchIndex = PROPERTIES.findIndex((p) => p.neighborhood === name);
+          if (matchIndex >= 0 && mapMarkers[matchIndex]) {
+            setTimeout(() => mapMarkers[matchIndex].openPopup(), 500);
+          }
+        }
+      }
+
+      function resetMapView() {
+        if (macaeMap) {
+          macaeMap.flyTo([-22.373, -41.78], 13, { duration: 0.8 });
+        }
+        renderNeighborhoodCards();
+      }
+
+      function resetMapAndNeighborhood() {
+        const select = document.getElementById('filter-neighborhood');
+        if (select) select.value = 'todos';
+        applyFilters();
+        resetMapView();
+      }
+
+      // Formulários e utilitários
+      function maskPhoneInput(input) {
+        let digits = input.value.replace(/\D/g, '').slice(0, 11);
+        if (digits.length > 6) {
+          input.value = `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+        } else if (digits.length > 2) {
+          input.value = `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+        } else if (digits.length > 0) {
+          input.value = `(${digits}`;
+        }
+      }
+
+      function submitEvaluationForm(event) {
+        event.preventDefault();
+        const name = document.getElementById('eval-name').value.trim();
+        const neighborhood = document.getElementById('eval-neighborhood').value;
+        const goal = document.getElementById('eval-goal').value;
+
+        const feedback = document.getElementById('eval-feedback');
+        feedback.textContent = `Obrigado, ${name}! Recebemos sua solicitação de avaliação (${goal}) no bairro ${neighborhood}, em Macaé. Nossa equipe entrará em contato em breve.`;
+        feedback.classList.remove('hidden');
+        event.target.reset();
+      }
+
+      function submitVisitForm(event) {
+        event.preventDefault();
+        const name = document.getElementById('visit-name').value.trim();
+        const dateVal = document.getElementById('visit-date').value;
+        const propTitle = activeProperty ? activeProperty.title : 'imóvel selecionado';
+
+        const feedback = document.getElementById('visit-feedback');
+        feedback.textContent = `Visita solicitada por ${name} para "${propTitle}"${dateVal ? ` em ${dateVal.split('-').reverse().join('/')}` : ''}. Confirmaremos o horário pelo WhatsApp.`;
+        feedback.classList.remove('hidden');
+        event.target.reset();
+      }
+
+      function toggleMobileMenu() {
+        const menu = document.getElementById('mobile-menu');
+        const btn = document.getElementById('mobile-menu-btn');
+        const openIcon = document.getElementById('menu-icon-open');
+        const closeIcon = document.getElementById('menu-icon-close');
+        const isHidden = menu.classList.contains('hidden');
+
+        menu.classList.toggle('hidden', !isHidden);
+        btn.setAttribute('aria-expanded', String(isHidden));
+        openIcon.classList.toggle('hidden', isHidden);
+        closeIcon.classList.toggle('hidden', !isHidden);
+      }
+
+      function closeMobileMenu() {
+        const menu = document.getElementById('mobile-menu');
+        const btn = document.getElementById('mobile-menu-btn');
+        const openIcon = document.getElementById('menu-icon-open');
+        const closeIcon = document.getElementById('menu-icon-close');
+        menu.classList.add('hidden');
+        btn.setAttribute('aria-expanded', 'false');
+        openIcon.classList.remove('hidden');
+        closeIcon.classList.add('hidden');
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closePropertyModal();
+          closeFavoritesModal();
+          closeMobileMenu();
+        }
+      });
+
+      window.addEventListener('DOMContentLoaded', () => {
+        const yearEl = document.getElementById('current-year');
+        if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+        updateFavoritesBadge();
+        renderProperties(PROPERTIES);
+        renderNeighborhoodCards();
+        setup360StageEvents();
+
+        try {
+          initMacaeMap();
+        } catch (err) {
+          const statusEl = document.getElementById('map-status-text');
+          if (statusEl) {
+            statusEl.textContent = 'Mapa interativo indisponível no momento; use os cartões de bairro para filtrar.';
+          }
+        }
+      });
+    </script>
+  </body>
+</html>
