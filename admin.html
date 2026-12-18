@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel do Gestor — Imobiliária Macaé</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Manrope', 'sans-serif'],
+            serif: ['Cormorant Garamond', 'serif'],
+          },
+          colors: {
+            brand: {
+              dark: '#111827',
+              gold: '#b45309',
+              goldLight: '#fef3c7',
+              surface: '#f8fafc',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-brand-surface text-brand-dark min-h-screen antialiased">
+
+  <!-- TOAST / FEEDBACK -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg transition-all"></div>
+
+  <!-- TELA DE LOGIN -->
+  <section id="login-view" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200/80 p-8">
+      <div class="mb-6 text-center">
+        <span class="inline-block text-xs font-semibold uppercase tracking-widest text-brand-gold mb-1">Área Administrativa</span>
+        <h1 class="font-serif text-3xl font-bold text-slate-900">Imobiliária Macaé</h1>
+        <p class="text-sm text-slate-500 mt-1">Entre com seu e-mail e senha de gestor</p>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label for="login-email" class="block text-sm font-semibold text-slate-700 mb-1">E-mail</label>
+          <input id="login-email" type="email" required placeholder="gestor@imobiliaria.com.br"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-brand-gold focus:outline-none focus:ring-2 focus:ring-amber-200" />
+        </div>
+        <div>
+          <label for="login-password" class="block text-sm font-semibold text-slate-700 mb-1">Senha</label>
+          <input id="login-password" type="password" required placeholder="••••••••"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-brand-gold focus:outline-none focus:ring-2 focus:ring-amber-200" />
+        </div>
+        <button id="login-btn" type="submit"
+          class="w-full rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 text-sm transition cursor-pointer">
+          Entrar no painel
+        </button>
+      </form>
+
+      <div class="mt-6 pt-4 border-t border-slate-100 text-center">
+        <a href="./index.html" class="text-xs font-medium text-slate-500 hover:text-slate-800">← Voltar para o site público</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAINEL DO GESTOR -->
+  <section id="admin-view" class="hidden min-h-screen flex flex-col">
+    <!-- TOPO -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span class="font-serif text-2xl font-bold text-slate-900">Imobiliária Macaé</span>
+          <span class="hidden sm:inline-block rounded-full bg-amber-100 text-amber-800 text-xs font-semibold px-2.5 py-0.5">Gestão de Imóveis</span>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <a href="./index.html" target="_blank"
+            class="rounded-xl border border-slate-200 hover:bg-slate-50 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 transition">
+            Ver site
+          </a>
+          <button id="btn-novo-imovel" type="button"
+            class="rounded-xl bg-brand-gold hover:bg-amber-800 text-white px-3.5 py-2 text-xs sm:text-sm font-semibold transition cursor-pointer">
+            + Novo imóvel
+          </button>
+          <button id="btn-logout" type="button"
+            class="rounded-xl border border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 px-3 py-2 text-xs sm:text-sm font-medium text-slate-600 transition cursor-pointer">
+            Sair
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <!-- COLUNA ESQUERDA: LISTA DE IMÓVEIS -->
+      <div class="lg:col-span-7 space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Imóveis cadastrados</h2>
+              <p id="user-email-label" class="text-xs text-slate-500"></p>
+            </div>
+            <input id="busca-imovel" type="search" placeholder="Buscar por título ou bairro..."
+              class="w-full sm:w-56 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-brand-gold focus:outline-none" />
+          </div>
+
+          <!-- ABAS DE STATUS -->
+          <div class="flex gap-2 border-b border-slate-100 pb-3 mb-4 overflow-x-auto">
+            <button data-tab="ativo" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer">
+              Ativos
+            </button>
+            <button data-tab="arquivado" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">
+              Arquivados
+            </button>
+            <button data-tab="excluido" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">
+              Lixeira
+            </button>
+          </div>
+
+          <div id="lista-imoveis" class="space-y-3">
+            <p class="text-sm text-slate-400 py-8 text-center">Carregando imóveis...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLUNA DIREITA: FORMULÁRIO DIDÁTICO -->
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm lg:sticky lg:top-24">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="form-title" class="text-lg font-bold text-slate-900">Cadastrar novo imóvel</h2>
+          <button id="btn-limpar-form" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer">
+            Limpar campos
+          </button>
+        </div>
+
+        <form id="imovel-form" class="space-y-4">
+          <input type="hidden" id="imovel-id" />
+
+          <!-- FINALIDADE EM CLIQUES -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">1. Finalidade</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="finalidade" value="venda" checked class="peer sr-only" />
+                <div class="rounded-xl border border-slate-200 py-2.5 text-center text-sm font-semibold text-slate-700 peer-checked:border-brand-gold peer-checked:bg-amber-50 peer-checked:text-amber-900 transition">
+                  Venda
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="finalidade" value="aluguel" class="peer sr-only" />
+                <div class="rounded-xl border border-slate-200 py-2.5 text-center text-sm font-semibold text-slate-700 peer-checked:border-brand-gold peer-checked:bg-amber-50 peer-checked:text-amber-900 transition">
+                  Aluguel
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- TIPO E STATUS -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="tipo" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">2. Tipo de imóvel</label>
+              <select id="tipo" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:border-brand-gold focus:outline-none">
+                <option value="casa">Casa</option>
+                <option value="apartamento">Apartamento</option>
+                <option value="terreno">Terreno</option>
+                <option value="cobertura">Cobertura</option>
+                <option value="comercial">Comercial</option>
+              </select>
+            </div>
+            <div>
+              <label for="status" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Status no site</label>
+              <select id="status" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:border-brand-gold focus:outline-none">
+                <option value="ativo">Ativo (visível no site)</option>
+                <option value="arquivado">Arquivado (oculto)</option>
+                <option value="excluido">Lixeira (excluído)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- TÍTULO E CATEGORIA -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label for="titulo" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Título do anúncio *</label>
+              <input id="titulo" type="text" required placeholder="Ex.: Casa ampla perto da praia nos Cavaleiros"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-brand-gold focus:outline-none" />
+            </div>
+            <div>
+              <label for="categoria" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Categoria</label>
+              <input id="categoria" type="text" value="padrao" placeholder="Ex.: destaque, padrão"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-brand-gold focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- BAIRRO, CIDADE E PREÇO -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="bairro" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Bairro</label>
+              <input id="bairro" type="text" list="bairros-macae" placeholder="Ex.: Cavaleiros"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-brand-gold focus:outline-none" />
+              <datalist id="bairros-macae">
+                <option value="Cavaleiros"></option>
+                <option value="Praia do Pecado"></option>
+                <option value="Glória"></option>
+                <option value="Imbetiba"></option>
+                <option value="Centro"></option>
+                <option value="Riviera Fluminense"></option>
+                <option value="Lagomar"></option>
+              </datalist>
+            </div>
+            <div>
+              <label for="cidade" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Cidade</label>
+              <input id="cidade" type="text" value="Macaé"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-brand-gold focus:outline-none" />
+            </div>
+            <div>
+              <label for="preco" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Valor (R$)</label>
+              <input id="preco" type="number" step="0.01" min="0" placeholder="650000"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-brand-gold focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- DETALHES NUMÉRICOS -->
+          <div class="grid grid-cols-4 gap-2">
+            <div>
+              <label for="quartos" class="block text-[11px] font-bold text-slate-500 mb-1">Quartos</label>
+              <input id="quartos" type="number" min="0" value="0" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm" />
+            </div>
+            <div>
+              <label for="banheiros" class="block text-[11px] font-bold text-slate-500 mb-1">Banheiros</label>
+              <input id="banheiros" type="number" min="0" value="0" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm" />
+            </div>
+            <div>
+              <label for="vagas" class="block text-[11px] font-bold text-slate-500 mb-1">Vagas</label>
+              <input id="vagas" type="number" min="0" value="0" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm" />
+            </div>
+            <div>
+              <label for="area_m2" class="block text-[11px] font-bold text-slate-500 mb-1">Área (m²)</label>
+              <input id="area_m2" type="number" step="0.1" min="0" placeholder="120" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-sm" />
+            </div>
+          </div>
+
+          <!-- BENEFÍCIOS EM CLIQUES -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Benefícios e diferenciais</label>
+            <div id="chips-beneficios" class="flex flex-wrap gap-1.5 mb-2"></div>
+            <input id="beneficios-extra" type="text" placeholder="Outros benefícios separados por vírgula (ex.: Área gourmet, Móveis planejados)"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-brand-gold focus:outline-none" />
+          </div>
+
+          <!-- DESCRIÇÃO + ESPAÇO FUTURO PARA IA -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label for="descricao" class="text-xs font-bold uppercase tracking-wider text-slate-500">Descrição do imóvel</label>
+              <button id="btn-ia-placeholder" type="button" disabled
+                title="Em breve: gera a descrição automaticamente com IA"
+                class="inline-flex items-center gap-1 rounded-lg bg-slate-100 text-slate-400 px-2.5 py-1 text-[11px] font-semibold cursor-not-allowed">
+                ✨ Gerar com IA (em breve)
+              </button>
+            </div>
+            <textarea id="descricao" rows="3" placeholder="Descreva os pontos fortes do imóvel, localização e condições..."
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-brand-gold focus:outline-none"></textarea>
+          </div>
+
+          <!-- UPLOAD DE FOTOS E VÍDEOS -->
+          <div class="rounded-xl border border-dashed border-slate-300 p-3.5 bg-slate-50/70">
+            <label for="midia-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+              Fotos e vídeos (bucket imoveis-midia)
+            </label>
+            <p class="text-[11px] text-slate-500 mb-2">Selecione uma ou mais imagens ou vídeos curtos.</p>
+            <input id="midia-input" type="file" accept="image/*,video/*" multiple
+              class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800 cursor-pointer" />
+
+            <div id="midia-preview" class="mt-3 grid grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- BOTÃO SALVAR -->
+          <button id="btn-salvar" type="submit"
+            class="w-full rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 text-sm transition cursor-pointer">
+            Salvar imóvel
+          </button>
+        </form>
+      </div>
+    </main>
+  </section>
+
+  <script>
+    const SUPABASE_URL = 'https://pbdedbmqvvnguvpvfwke.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_2vi5nwKplJ2U_knC_ML-2A__Yhqr9_A';
+    const BUCKET_NAME = 'imoveis-midia';
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const BENEFICIOS_PADRAO = [
+      'Varanda', 'Churrasqueira', 'Piscina', 'Portaria 24h',
+      'Elevador', 'Próximo à praia', 'Vista mar', 'Quintal',
+      'Aceita pet', 'Condomínio fechado'
+    ];
+
+    let estado = {
+      tabAtual: 'ativo',
+      imoveis: [],
+      beneficiosSelecionados: new Set(),
+      fotosExistentes: [],
+      videosExistentes: [],
+      arquivosPendentes: []
+    };
+
+    const el = {
+      toast: document.getElementById('toast'),
+      loginView: document.getElementById('login-view'),
+      adminView: document.getElementById('admin-view'),
+      loginForm: document.getElementById('login-form'),
+      loginEmail: document.getElementById('login-email'),
+      loginPassword: document.getElementById('login-password'),
+      loginBtn: document.getElementById('login-btn'),
+      userEmailLabel: document.getElementById('user-email-label'),
+      listaImoveis: document.getElementById('lista-imoveis'),
+      buscaImovel: document.getElementById('busca-imovel'),
+      form: document.getElementById('imovel-form'),
+      formTitle: document.getElementById('form-title'),
+      imovelId: document.getElementById('imovel-id'),
+      tipo: document.getElementById('tipo'),
+      status: document.getElementById('status'),
+      titulo: document.getElementById('titulo'),
+      categoria: document.getElementById('categoria'),
+      bairro: document.getElementById('bairro'),
+      cidade: document.getElementById('cidade'),
+      preco: document.getElementById('preco'),
+      quartos: document.getElementById('quartos'),
+      banheiros: document.getElementById('banheiros'),
+      vagas: document.getElementById('vagas'),
+      areaM2: document.getElementById('area_m2'),
+      chipsBeneficios: document.getElementById('chips-beneficios'),
+      beneficiosExtra: document.getElementById('beneficios-extra'),
+      descricao: document.getElementById('descricao'),
+      midiaInput: document.getElementById('midia-input'),
+      midiaPreview: document.getElementById('midia-preview'),
+      btnSalvar: document.getElementById('btn-salvar'),
+    };
+
+    function showToast(msg, tipo = 'ok') {
+      el.toast.textContent = msg;
+      el.toast.className = `fixed bottom-5 right-5 z-50 max-w-sm rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg ${
+        tipo === 'erro' ? 'bg-rose-600' : 'bg-emerald-700'
+      }`;
+      el.toast.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.toast.classList.add('hidden'), 3500);
+    }
+
+    function formatarMoeda(valor) {
+      if (valor === null || valor === undefined || valor === '') return 'Sob consulta';
+      return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function renderChipsBeneficios() {
+      el.chipsBeneficios.innerHTML = '';
+      BENEFICIOS_PADRAO.forEach((item) => {
+        const ativo = estado.beneficiosSelecionados.has(item);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = item;
+        btn.className = `px-2.5 py-1 rounded-full text-xs font-medium border transition cursor-pointer ${
+          ativo
+            ? 'bg-amber-100 border-amber-400 text-amber-950 font-semibold'
+            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+        }`;
+        btn.addEventListener('click', () => {
+          if (estado.beneficiosSelecionados.has(item)) {
+            estado.beneficiosSelecionados.delete(item);
+          } else {
+            estado.beneficiosSelecionados.add(item);
+          }
+          renderChipsBeneficios();
+        });
+        el.chipsBeneficios.appendChild(btn);
+      });
+    }
+
+    function renderMidiaPreview() {
+      el.midiaPreview.innerHTML = '';
+
+      estado.fotosExistentes.forEach((url, idx) => {
+        const box = document.createElement('div');
+        box.className = 'relative group rounded-lg overflow-hidden border border-slate-200 bg-white aspect-square';
+        box.innerHTML = `
+          <img src="${url}" alt="Foto" class="w-full h-full object-cover" />
+          <button type="button" data-remove-foto="${idx}"
+            class="absolute top-1 right-1 bg-rose-600 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center shadow cursor-pointer">×</button>
+        `;
+        el.midiaPreview.appendChild(box);
+      });
+
+      estado.videosExistentes.forEach((url, idx) => {
+        const box = document.createElement('div');
+        box.className = 'relative rounded-lg overflow-hidden border border-slate-200 bg-slate-900 aspect-square flex items-center justify-center text-white text-[10px] p-1 text-center';
+        box.innerHTML = `
+          <span>Vídeo ${idx + 1}</span>
+          <button type="button" data-remove-video="${idx}"
+            class="absolute top-1 right-1 bg-rose-600 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center shadow cursor-pointer">×</button>
+        `;
+        el.midiaPreview.appendChild(box);
+      });
+
+      estado.arquivosPendentes.forEach((file, idx) => {
+        const ehVideo = file.type.startsWith('video/');
+        const box = document.createElement('div');
+        box.className = 'relative rounded-lg overflow-hidden border border-amber-300 bg-amber-50 aspect-square flex items-center justify-center p-1 text-center';
+        if (ehVideo) {
+          box.innerHTML = `<span class="text-[10px] font-semibold text-amber-900 break-all">Novo vídeo: ${file.name}</span>`;
+        } else {
+          const objUrl = URL.createObjectURL(file);
+          box.innerHTML = `<img src="${objUrl}" alt="Prévia" class="w-full h-full object-cover" />`;
+        }
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.textContent = '×';
+        del.className = 'absolute top-1 right-1 bg-slate-900 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center cursor-pointer';
+        del.addEventListener('click', () => {
+          estado.arquivosPendentes.splice(idx, 1);
+          renderMidiaPreview();
+        });
+        box.appendChild(del);
+        el.midiaPreview.appendChild(box);
+      });
+
+      el.midiaPreview.querySelectorAll('[data-remove-foto]').forEach((b) => {
+        b.addEventListener('click', () => {
+          estado.fotosExistentes.splice(Number(b.dataset.removeFoto), 1);
+          renderMidiaPreview();
+        });
+      });
+
+      el.midiaPreview.querySelectorAll('[data-remove-video]').forEach((b) => {
+        b.addEventListener('click', () => {
+          estado.videosExistentes.splice(Number(b.dataset.removeVideo), 1);
+          renderMidiaPreview();
+        });
+      });
+    }
+
+    function limparFormulario() {
+      el.imovelId.value = '';
+      el.formTitle.textContent = 'Cadastrar novo imóvel';
+      el.form.reset();
+      el.cidade.value = 'Macaé';
+      el.categoria.value = 'padrao';
+      el.status.value = estado.tabAtual === 'ativo' || estado.tabAtual === 'arquivado' ? estado.tabAtual : 'ativo';
+      estado.beneficiosSelecionados = new Set();
+      estado.fotosExistentes = [];
+      estado.videosExistentes = [];
+      estado.arquivosPendentes = [];
+      el.midiaInput.value = '';
+      renderChipsBeneficios();
+      renderMidiaPreview();
+    }
+
+    function preencherFormulario(imovel) {
+      el.imovelId.value = imovel.id;
+      el.formTitle.textContent = 'Editar imóvel';
+
+      const radioFinalidade = document.querySelector(`input[name="finalidade"][value="${imovel.finalidade}"]`);
+      if (radioFinalidade) radioFinalidade.checked = true;
+
+      el.tipo.value = imovel.tipo || 'casa';
+      el.status.value = imovel.status || 'ativo';
+      el.titulo.value = imovel.titulo || '';
+      el.categoria.value = imovel.categoria || 'padrao';
+      el.bairro.value = imovel.bairro || '';
+      el.cidade.value = imovel.cidade || 'Macaé';
+      el.preco.value = imovel.preco ?? '';
+      el.quartos.value = imovel.quartos ?? 0;
+      el.banheiros.value = imovel.banheiros ?? 0;
+      el.vagas.value = imovel.vagas ?? 0;
+      el.areaM2.value = imovel.area_m2 ?? '';
+      el.descricao.value = imovel.descricao || '';
+
+      const listaBen = Array.isArray(imovel.beneficios) ? imovel.beneficios : [];
+      estado.beneficiosSelecionados = new Set(listaBen.filter((b) => BENEFICIOS_PADRAO.includes(b)));
+      el.beneficiosExtra.value = listaBen.filter((b) => !BENEFICIOS_PADRAO.includes(b)).join(', ');
+
+      estado.fotosExistentes = Array.isArray(imovel.fotos) ? [...imovel.fotos] : [];
+      estado.videosExistentes = Array.isArray(imovel.videos) ? [...imovel.videos] : [];
+      estado.arquivosPendentes = [];
+      el.midiaInput.value = '';
+
+      renderChipsBeneficios();
+      renderMidiaPreview();
+      el.titulo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    async function carregarImoveis() {
+      el.listaImoveis.innerHTML = '<p class="text-sm text-slate-400 py-6 text-center">Carregando...</p>';
+      const { data, error } = await db
+        .from('imoveis')
+        .select('*')
+        .eq('status', estado.tabAtual)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        el.listaImoveis.innerHTML = `<p class="text-sm text-rose-600 py-4">${error.message}</p>`;
+        return;
+      }
+
+      estado.imoveis = data || [];
+      renderListaImoveis();
+    }
+
+    function renderListaImoveis() {
+      const termo = el.buscaImovel.value.trim().toLowerCase();
+      const filtrados = estado.imoveis.filter((item) => {
+        if (!termo) return true;
+        return (
+          (item.titulo || '').toLowerCase().includes(termo) ||
+          (item.bairro || '').toLowerCase().includes(termo) ||
+          (item.tipo || '').toLowerCase().includes(termo)
+        );
+      });
+
+      if (!filtrados.length) {
+        el.listaImoveis.innerHTML = `<p class="text-sm text-slate-400 py-8 text-center">Nenhum imóvel nesta aba.</p>`;
+        return;
+      }
+
+      el.listaImoveis.innerHTML = '';
+      filtrados.forEach((item) => {
+        const capa = (item.fotos && item.fotos[0]) || '';
+        const card = document.createElement('div');
+        card.className = 'flex flex-col sm:flex-row gap-3.5 rounded-xl border border-slate-200 p-3 hover:border-slate-300 transition bg-white';
+
+        card.innerHTML = `
+          <div class="w-full sm:w-28 h-28 rounded-lg bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center text-xs text-slate-400">
+            ${capa ? `<img src="${capa}" alt="${item.titulo}" class="w-full h-full object-cover" />` : 'Sem foto'}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+              <span class="rounded-md bg-slate-900 text-white text-[10px] font-bold uppercase px-2 py-0.5">${item.finalidade}</span>
+              <span class="rounded-md bg-amber-100 text-amber-900 text-[10px] font-bold uppercase px-2 py-0.5">${item.tipo}</span>
+              ${item.bairro ? `<span class="text-xs text-slate-500">• ${item.bairro}</span>` : ''}
+            </div>
+            <h3 class="font-bold text-slate-900 truncate">${item.titulo}</h3>
+            <p class="text-sm font-semibold text-brand-gold mt-0.5">${formatarMoeda(item.preco)}</p>
+            <div class="flex flex-wrap gap-2 mt-3">
+              <button data-acao="editar" data-id="${item.id}" class="rounded-lg border border-slate-200 hover:bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 cursor-pointer">Editar</button>
+              ${
+                item.status !== 'arquivado'
+                  ? `<button data-acao="arquivar" data-id="${item.id}" class="rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 cursor-pointer">Arquivar</button>`
+                  : `<button data-acao="ativar" data-id="${item.id}" class="rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800 cursor-pointer">Reativar</button>`
+              }
+              ${
+                item.status !== 'excluido'
+                  ? `<button data-acao="lixeira" data-id="${item.id}" class="rounded-lg border border-rose-200 hover:bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 cursor-pointer">Excluir</button>`
+                  : `<button data-acao="excluir_definitivo" data-id="${item.id}" class="rounded-lg bg-rose-600 hover:bg-rose-700 px-2.5 py-1 text-xs font-semibold text-white cursor-pointer">Apagar de vez</button>`
+              }
+            </div>
+          </div>
+        `;
+
+        card.querySelectorAll('[data-acao]').forEach((btn) => {
+          btn.addEventListener('click', () => executarAcao(btn.dataset.acao, btn.dataset.id));
+        });
+
+        el.listaImoveis.appendChild(card);
+      });
+    }
+
+    async function executarAcao(acao, id) {
+      if (acao === 'editar') {
+        const alvo = estado.imoveis.find((i) => i.id === id);
+        if (alvo) preencherFormulario(alvo);
+        return;
+      }
+
+      if (acao === 'arquivar' || acao === 'ativar' || acao === 'lixeira') {
+        const novoStatus = acao === 'arquivar' ? 'arquivado' : acao === 'ativar' ? 'ativo' : 'excluido';
+        const { error } = await db.from('imoveis').update({ status: novoStatus }).eq('id', id);
+        if (error) {
+          showToast('Erro ao atualizar status: ' + error.message, 'erro');
+          return;
+        }
+        showToast('Status atualizado com sucesso.');
+        carregarImoveis();
+        return;
+      }
+
+      if (acao === 'excluir_definitivo') {
+        if (!confirm('Deseja apagar este imóvel permanentemente?')) return;
+        const { error } = await db.from('imoveis').delete().eq('id', id);
+        if (error) {
+          showToast('Erro ao excluir: ' + error.message, 'erro');
+          return;
+        }
+        showToast('Imóvel removido permanentemente.');
+        if (el.imovelId.value === id) limparFormulario();
+        carregarImoveis();
+      }
+    }
+
+    async function enviarMidiasPendentes() {
+      const novasFotos = [];
+      const novosVideos = [];
+
+      for (const file of estado.arquivosPendentes) {
+        const ehVideo = file.type.startsWith('video/');
+        const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
+        const nomeArquivo = `${ehVideo ? 'videos' : 'fotos'}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+        const { error: upError } = await db.storage
+          .from(BUCKET_NAME)
+          .upload(nomeArquivo, file, { cacheControl: '3600', upsert: false });
+
+        if (upError) throw upError;
+
+        const { data: pubData } = db.storage.from(BUCKET_NAME).getPublicUrl(nomeArquivo);
+        if (ehVideo) {
+          novosVideos.push(pubData.publicUrl);
+        } else {
+          novosFotos.push(pubData.publicUrl);
+        }
+      }
+
+      return { novasFotos, novosVideos };
+    }
+
+    el.form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      el.btnSalvar.disabled = true;
+      el.btnSalvar.textContent = 'Salvando...';
+
+      try {
+        const { novasFotos, novosVideos } = await enviarMidiasPendentes();
+
+        const extras = el.beneficiosExtra.value
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        const beneficiosFinal = Array.from(new Set([...estado.beneficiosSelecionados, ...extras]));
+        const finalidadeSelecionada = document.querySelector('input[name="finalidade"]:checked')?.value || 'venda';
+
+        const payload = {
+          titulo: el.titulo.value.trim(),
+          finalidade: finalidadeSelecionada,
+          tipo: el.tipo.value,
+          categoria: el.categoria.value.trim() || 'padrao',
+          status: el.status.value,
+          bairro: el.bairro.value.trim() || null,
+          cidade: el.cidade.value.trim() || 'Macaé',
+          preco: el.preco.value !== '' ? Number(el.preco.value) : null,
+          quartos: Number(el.quartos.value || 0),
+          banheiros: Number(el.banheiros.value || 0),
+          vagas: Number(el.vagas.value || 0),
+          area_m2: el.areaM2.value !== '' ? Number(el.areaM2.value) : null,
+          descricao: el.descricao.value.trim() || null,
+          beneficios: beneficiosFinal,
+          fotos: [...estado.fotosExistentes, ...novasFotos],
+          videos: [...estado.videosExistentes, ...novosVideos],
+        };
+
+        const idExistente = el.imovelId.value;
+        let res;
+        if (idExistente) {
+          res = await db.from('imoveis').update(payload).eq('id', idExistente).select().single();
+        } else {
+          res = await db.from('imoveis').insert(payload).select().single();
+        }
+
+        if (res.error) throw res.error;
+
+        showToast(idExistente ? 'Imóvel atualizado!' : 'Imóvel cadastrado com sucesso!');
+        limparFormulario();
+        carregarImoveis();
+      } catch (err) {
+        showToast('Erro ao salvar: ' + (err.message || err), 'erro');
+      } finally {
+        el.btnSalvar.disabled = false;
+        el.btnSalvar.textContent = 'Salvar imóvel';
+      }
+    });
+
+    el.midiaInput.addEventListener('change', (e) => {
+      const arquivos = Array.from(e.target.files || []);
+      estado.arquivosPendentes.push(...arquivos);
+      renderMidiaPreview();
+    });
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        estado.tabAtual = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          const ativa = b.dataset.tab === estado.tabAtual;
+          b.className = `tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+            ativa ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+          }`;
+        });
+        carregarImoveis();
+      });
+    });
+
+    el.buscaImovel.addEventListener('input', renderListaImoveis);
+    document.getElementById('btn-novo-imovel').addEventListener('click', limparFormulario);
+    document.getElementById('btn-limpar-form').addEventListener('click', limparFormulario);
+
+    el.loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      el.loginBtn.disabled = true;
+      el.loginBtn.textContent = 'Entrando...';
+
+      const { error } = await db.auth.signInWithPassword({
+        email: el.loginEmail.value.trim(),
+        password: el.loginPassword.value,
+      });
+
+      el.loginBtn.disabled = false;
+      el.loginBtn.textContent = 'Entrar no painel';
+
+      if (error) {
+        showToast('Falha no login: ' + error.message, 'erro');
+      }
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', async () => {
+      await db.auth.signOut();
+      limparFormulario();
+    });
+
+    async function sincronizarSessao(session) {
+      if (session?.user) {
+        el.loginView.classList.add('hidden');
+        el.adminView.classList.remove('hidden');
+        el.userEmailLabel.textContent = `Logado como: ${session.user.email}`;
+        renderChipsBeneficios();
+        await carregarImoveis();
+      } else {
+        el.adminView.classList.add('hidden');
+        el.loginView.classList.remove('hidden');
+      }
+    }
+
+    db.auth.onAuthStateChange((_event, session) => {
+      sincronizarSessao(session);
+    });
+
+    (async () => {
+      const { data } = await db.auth.getSession();
+      sincronizarSessao(data.session);
+    })();
+  </script>
+</body>
+</html>
